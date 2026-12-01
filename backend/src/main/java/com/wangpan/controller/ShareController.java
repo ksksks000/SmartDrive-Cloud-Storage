@@ -37,10 +37,23 @@ public class ShareController {
         return Result.success(shareService.list(current.getTenantId(), current.getUserId()));
     }
 
-    @DeleteMapping("/{id}")
+    @PostMapping("/{id}/cancel")
     public Result<Void> cancel(@PathVariable Long id) {
         var current = TenantGuard.requireCurrentUser();
         shareService.cancel(current.getTenantId(), current.getUserId(), id);
         return Result.success();
+    }
+
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        var current = TenantGuard.requireCurrentUser();
+        shareService.delete(current.getTenantId(), current.getUserId(), id);
+        return Result.success();
+    }
+
+    @DeleteMapping("/removed")
+    public Result<Integer> clearRemoved() {
+        var current = TenantGuard.requireCurrentUser();
+        return Result.success(shareService.clearRemoved(current.getTenantId(), current.getUserId()));
     }
 }

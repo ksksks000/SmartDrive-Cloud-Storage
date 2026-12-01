@@ -2,7 +2,10 @@
   <div class="share-view">
     <div class="toolbar">
       <h2 class="page-title">我的分享</h2>
-      <el-button @click="load">刷新</el-button>
+      <div class="toolbar-actions">
+        <el-button :disabled="!hasRemoved" type="danger" @click="onClearRemoved">清空失效分享</el-button>
+        <el-button @click="load">刷新</el-button>
+      </div>
     </div>
 
     <el-table :data="records" v-loading="loading" empty-text="暂无分享">
@@ -31,7 +34,8 @@
       </el-table-column>
       <el-table-column label="操作" width="100">
         <template #default="{ row }">
-          <el-button v-if="row.status === 'ACTIVE'" link type="danger" @click="onCancel(row)">取消</el-button>
+          <el-button v-if="row.status === 'ACTIVE'" link type="warning" @click="onCancel(row)">取消</el-button>
+          <el-button v-if="row.status !== 'ACTIVE'" link type="danger" @click="onDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -41,12 +45,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listShares, cancelShare } from '../api/share'
+import { listShares, cancelShare, deleteShare, clearRemovedShares } from '../api/share'
 
 const records = ref<any[]>([])
 const loading = ref(false)
 
 onMounted(load)
+
+const hasRemoved = computed(() => records.value.some(row => row.status !== 'ACTIVE'))
 
 async function load() {
   loading.value = true
@@ -56,6 +62,20 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+async function onDelete(row: any) {
+  await ElMessageBox.confirm(`彻底删除该分享码后无法恢复，确定继续吗？`, '删除分享', { type: 'warning' })
+  await deleteShare(row.id)
+  ElMessage.success('分享已删除')
+  load()
+}
+
+async function onClearRemoved() {
+  await ElMessageBox.confirm('将彻底删除全部失效分享码，确定继续吗？', '清空失效分享', { type: 'warning' })
+  const res: any = await clearRemovedShares()
+  ElMessage.success(`已清空 ${res.data} 条失效分享`)
+  load()
 }
 
 function shareUrl(code: string) {
@@ -97,6 +117,10 @@ function formatTime(value: string) {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 16px;
+}
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
 }
 .page-title {
   margin: 0;

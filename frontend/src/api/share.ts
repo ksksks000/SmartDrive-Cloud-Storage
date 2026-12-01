@@ -13,7 +13,15 @@ export function createShare(fileId: number, expireDays: number, extractCode: str
 }
 
 export function cancelShare(id: number) {
+  return http.post(`/shares/${id}/cancel`)
+}
+
+export function deleteShare(id: number) {
   return http.delete(`/shares/${id}`)
+}
+
+export function clearRemovedShares() {
+  return http.delete('/shares/removed')
 }
 
 export function getPublicShare(code: string) {

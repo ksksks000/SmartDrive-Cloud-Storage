@@ -93,6 +93,25 @@ public class ShareService {
                 .set(Share::getStatus, Share.STATUS_CANCELLED));
     }
 
+    public void delete(long tenantId, long sharerId, Long id) {
+        Share share = getOwned(tenantId, sharerId, id);
+        shareMapper.deleteById(share.getId());
+    }
+
+    public int clearRemoved(long tenantId, long sharerId) {
+        LocalDateTime now = LocalDateTime.now();
+        List<Share> removed = shareMapper.selectList(new LambdaQueryWrapper<Share>()
+                .eq(Share::getTenantId, tenantId)
+                .eq(Share::getSharerId, sharerId)
+                .and(query -> query.eq(Share::getStatus, Share.STATUS_CANCELLED)
+                        .or().isNotNull(Share::getExpireAt).lt(Share::getExpireAt, now)));
+        if (removed.isEmpty()) {
+            return 0;
+        }
+        shareMapper.deleteBatchIds(removed.stream().map(Share::getId).toList());
+        return removed.size();
+    }
+
     public Share getAvailableByCode(String shareCode) {
         Share share = shareMapper.selectOne(new LambdaQueryWrapper<Share>().eq(Share::getShareCode, shareCode));
         if (share == null || !isAvailable(share)) {
