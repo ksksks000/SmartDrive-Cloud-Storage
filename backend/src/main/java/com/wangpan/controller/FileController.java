@@ -47,6 +47,16 @@ public class FileController {
         return Result.success(fileService.list(tenantId, parentId, page, Math.min(size, 100)));
     }
 
+    @GetMapping("/search")
+    public Result<Page<FileItemVO>> search(
+            @RequestParam String keyword,
+            @RequestParam(required = false) String type,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        long tenantId = TenantGuard.requireTenantId();
+        return Result.success(fileService.search(tenantId, keyword, type, page, Math.min(size, 100)));
+    }
+
     @GetMapping("/breadcrumb")
     public Result<List<BreadcrumbItemVO>> breadcrumb(@RequestParam(defaultValue = "0") long dirId) {
         long tenantId = TenantGuard.requireTenantId();

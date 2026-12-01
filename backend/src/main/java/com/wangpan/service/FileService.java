@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 @Service
@@ -27,6 +28,7 @@ public class FileService {
 
     private static final Pattern NAME_PATTERN = Pattern.compile("^[^\\x00-\\x1f/\\\\<>:\"|?*]{1,255}$");
     private static final int MAX_PATH_DEPTH = 64;
+    private static final Set<String> FILE_TYPE_KEYS = Set.of("image", "video", "audio", "doc", "archive", "other");
 
     private final FileMapper fileMapper;
     private final StorageService storage;
@@ -50,6 +52,48 @@ public class FileService {
                 .updatedAt(f.getUpdatedAt())
                 .build()).toList());
         return vo;
+    }
+
+    public Page<FileItemVO> search(long tenantId, String keyword, String type, int page, int size) {
+        String normalized = keyword == null ? "" : keyword.trim();
+        if (normalized.isEmpty()) {
+            throw BizException.of(ErrorCode.BAD_REQUEST, "搜索关键字不能为空");
+        }
+        if (normalized.length() > 64) {
+            throw BizException.of(ErrorCode.BAD_REQUEST, "搜索关键字过长");
+        }
+        String selectedType = type == null || type.isBlank() ? null : type.toLowerCase();
+        if (selectedType != null && !FILE_TYPE_KEYS.contains(selectedType)) {
+            throw BizException.of(ErrorCode.BAD_REQUEST, "文件类型无效");
+        }
+        List<FileEntity> matched = fileMapper.selectList(new LambdaQueryWrapper<FileEntity>()
+                .eq(FileEntity::getTenantId, tenantId)
+                .eq(FileEntity::getStatus, FileEntity.STATUS_NORMAL)
+                .eq(FileEntity::getType, FileEntity.TYPE_FILE)
+                .like(FileEntity::getName, likePattern(normalized))
+                .orderByDesc(FileEntity::getUpdatedAt)
+                .orderByDesc(FileEntity::getId));
+        List<FileEntity> filtered = selectedType == null
+                ? matched
+                : matched.stream().filter(file -> selectedType.equals(extensionType(file.getName()))).toList();
+        int fromIndex = (page - 1) * size;
+        Page<FileItemVO> result = new Page<>(page, size, filtered.size());
+        if (fromIndex >= filtered.size()) {
+            result.setRecords(List.of());
+            return result;
+        }
+        result.setRecords(filtered.subList(fromIndex, Math.min(fromIndex + size, filtered.size())).stream()
+                .map(f -> FileItemVO.builder()
+                        .id(f.getId())
+                        .parentId(f.getParentId())
+                        .name(f.getName())
+                        .type(f.getType())
+                        .size(f.getSize())
+                        .mimeType(f.getMimeType())
+                        .updatedAt(f.getUpdatedAt())
+                        .build())
+                .toList());
+        return result;
     }
 
     public List<BreadcrumbItemVO> breadcrumb(long tenantId, long dirId) {
@@ -234,6 +278,26 @@ public class FileService {
             return desired.substring(0, dot) + suffix + desired.substring(dot);
         }
         return desired + suffix;
+    }
+
+    private String likePattern(String keyword) {
+        return "%" + keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+    }
+
+    private String extensionType(String fileName) {
+        int dot = fileName.lastIndexOf('.');
+        if (dot < 0) {
+            return "other";
+        }
+        String extension = fileName.substring(dot + 1).toLowerCase();
+        return switch (extension) {
+            case "jpg", "jpeg", "png", "gif", "webp", "svg", "bmp" -> "image";
+            case "mp4", "mov", "avi", "mkv", "webm" -> "video";
+            case "mp3", "wav", "flac", "m4a", "ogg" -> "audio";
+            case "doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "txt", "md", "csv" -> "doc";
+            case "zip", "rar", "7z", "tar", "gz" -> "archive";
+            default -> "other";
+        };
     }
 }
 
