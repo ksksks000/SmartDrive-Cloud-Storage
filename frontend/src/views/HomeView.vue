@@ -2,20 +2,20 @@
   <el-container class="layout">
     <el-aside width="220px" class="aside">
       <div class="logo">网盘</div>
-      <el-menu default-active="files">
-        <el-menu-item index="files">
+      <el-menu router :default-active="route.path">
+        <el-menu-item index="/files">
           <el-icon><Folder /></el-icon>
           <span>我的文件</span>
         </el-menu-item>
-        <el-menu-item index="shares">
+        <el-menu-item index="/shares">
           <el-icon><Share /></el-icon>
           <span>我的分享</span>
         </el-menu-item>
-        <el-menu-item index="recycle">
+        <el-menu-item index="/recycle">
           <el-icon><Delete /></el-icon>
           <span>回收站</span>
         </el-menu-item>
-        <el-menu-item index="ai">
+        <el-menu-item index="/ai">
           <el-icon><ChatDotRound /></el-icon>
           <span>AI 助手</span>
         </el-menu-item>
@@ -30,7 +30,7 @@
         </div>
       </el-header>
       <el-main>
-        <FileListView />
+        <router-view />
       </el-main>
     </el-container>
   </el-container>
@@ -38,12 +38,13 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Folder, Share, Delete, ChatDotRound } from '@element-plus/icons-vue'
 import { logout, getMe } from '../api/auth'
 import { useUserStore } from '../stores/user'
 import FileListView from '../components/FileListView.vue'
 
+const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
