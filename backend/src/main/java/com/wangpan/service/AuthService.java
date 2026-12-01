@@ -80,7 +80,10 @@ public class AuthService {
     public LoginResponse login(LoginRequest request) {
         User user = userMapper.selectOne(
                 new LambdaQueryWrapper<User>().eq(User::getUsername, request.getUsername()));
-        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+        if (user == null) {
+            throw BizException.of(404, "该账号未注册，请先注册");
+        }
+        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw BizException.of(401, "用户名或密码错误");
         }
         if (user.getStatus() == 0) {

@@ -47,6 +47,12 @@ http.interceptors.response.use(
     if (body && body.code === 0) {
       return body
     }
+    const requestUrl = response.config.url || ''
+    const isAuthRequest = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register')
+    if (isAuthRequest) {
+      ElMessage.error((body && body.message) || '请求失败')
+      return Promise.reject(new Error((body && body.message) || '请求失败'))
+    }
     if (body && body.code === 401) {
       refreshing = refreshing || tryRefresh()
       const token = await refreshing

@@ -41,6 +41,8 @@ async function onSubmit() {
     userStore.setAuth(res.data.accessToken, res.data.refreshToken, res.data.user)
     ElMessage.success('登录成功')
     router.push('/')
+  } catch {
+    /* 错误提示由拦截器统一处理 */
   } finally {
     loading.value = false
   }
