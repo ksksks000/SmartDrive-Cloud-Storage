@@ -1,0 +1,41 @@
+# ===== 通用 =====
+.DS_Store
+Thumbs.db
+*.log
+logs/
+tmp/
+
+# ===== 敏感信息 =====
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.jks
+
+# ===== 依赖与构建产物 =====
+node_modules/
+dist/
+.venv/
+venv/
+__pycache__/
+*.pyc
+target/
+*.class
+
+# ===== 大文件：模型/数据 =====
+data/raw/
+models/
+*.pt
+*.h5
+*.safetensors
+*.ckpt
+
+# ===== IDE =====
+.idea/
+.vscode/
+*.iml
+
+# ===== 运行时数据 =====
+backend/data/
+*.local

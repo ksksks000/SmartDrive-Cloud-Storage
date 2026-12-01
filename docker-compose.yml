@@ -1,0 +1,21 @@
+services:
+  mysql:
+    image: mysql:8.0.36
+    container_name: wangpan-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: wangpan
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./backend/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    container_name: wangpan-redis
+    ports:
+      - "6380:6379"
+
+volumes:
+  mysql-data:
