@@ -5,6 +5,7 @@ import HomeView from '../views/HomeView.vue'
 import FileListView from '../components/FileListView.vue'
 import ShareView from '../views/ShareView.vue'
 import PublicShareView from '../views/PublicShareView.vue'
+import AdminView from '../views/AdminView.vue'
 import RecycleView from '../views/RecycleView.vue'
 import PlaceholderView from '../views/PlaceholderView.vue'
 
@@ -23,7 +24,8 @@ const router = createRouter({
         { path: 'files', component: FileListView },
         { path: 'shares', component: ShareView },
         { path: 'recycle', component: RecycleView },
-        { path: 'ai', component: PlaceholderView, props: { title: 'AI 助手', description: '智能问答功能开发中，敬请期待' } }
+        { path: 'ai', component: PlaceholderView, props: { title: 'AI 助手', description: '智能问答功能开发中，敬请期待' } },
+        { path: 'admin', component: AdminView }
       ]
     }
   ]

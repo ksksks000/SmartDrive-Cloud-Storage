@@ -19,6 +19,10 @@
           <el-icon><ChatDotRound /></el-icon>
           <span>AI 助手</span>
         </el-menu-item>
+        <el-menu-item v-if="userStore.userInfo?.admin" index="/admin">
+          <el-icon><Setting /></el-icon>
+          <span>管理后台</span>
+        </el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>
@@ -39,7 +43,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Folder, Share, Delete, ChatDotRound } from '@element-plus/icons-vue'
+import { Folder, Share, Delete, ChatDotRound, Setting } from '@element-plus/icons-vue'
 import { logout, getMe } from '../api/auth'
 import { useUserStore } from '../stores/user'
 import FileListView from '../components/FileListView.vue'
