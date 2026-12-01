@@ -1,6 +1,7 @@
 package com.wangpan.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wangpan.common.BizException;
 import com.wangpan.common.ErrorCode;
@@ -130,6 +131,32 @@ public class FileService {
         file.setParentId(request.getTargetParentId());
         file.setName(name);
         fileMapper.updateById(file);
+    }
+
+    public void softDelete(long tenantId, Long id) {
+        FileEntity file = getOwned(tenantId, id);
+        requireStatusNormal(file);
+        List<Long> ids = new ArrayList<>();
+        ids.add(file.getId());
+        if (file.getType() == FileEntity.TYPE_DIRECTORY) {
+            List<Long> frontier = List.of(file.getId());
+            while (!frontier.isEmpty()) {
+                List<FileEntity> children = fileMapper.selectList(new LambdaQueryWrapper<FileEntity>()
+                        .eq(FileEntity::getTenantId, tenantId)
+                        .eq(FileEntity::getStatus, FileEntity.STATUS_NORMAL)
+                        .in(FileEntity::getParentId, frontier));
+                frontier = children.stream()
+                        .filter(c -> c.getType() == FileEntity.TYPE_DIRECTORY)
+                        .map(FileEntity::getId)
+                        .toList();
+                children.forEach(c -> ids.add(c.getId()));
+            }
+        }
+        fileMapper.update(null, new LambdaUpdateWrapper<FileEntity>()
+                .in(FileEntity::getId, ids)
+                .set(FileEntity::getStatus, FileEntity.STATUS_RECYCLED)
+                .set(FileEntity::getDeletedAt, java.time.LocalDateTime.now())
+                .setSql("original_parent_id = parent_id"));
     }
 
     public FileEntity getOwned(long tenantId, Long id) {

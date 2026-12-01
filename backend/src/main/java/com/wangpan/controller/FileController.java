@@ -20,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -92,6 +93,13 @@ public class FileController {
                         "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + encodedName)
                 .contentLength(file.getSize())
                 .body(new InputStreamResource(storage.open(file.getStoragePath())));
+    }
+
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        Long tenantId = requireTenant();
+        fileService.softDelete(tenantId, id);
+        return Result.success();
     }
 
     private Long requireTenant() {
