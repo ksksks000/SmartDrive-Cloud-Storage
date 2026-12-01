@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -47,6 +48,8 @@ public class FileUploadService {
     private static final String UPLOAD_KEY_PREFIX = "wangpan:upload:";
     private static final String UPLOAD_IDX_PREFIX = "wangpan:upload:idx:";
     private static final Duration UPLOAD_TTL = Duration.ofHours(24);
+    private static final Duration UPLOAD_LOCK_TTL = Duration.ofMinutes(10);
+    private static final Pattern UPLOAD_ID_PATTERN = Pattern.compile("^[a-f0-9]{32}$");
 
     private final FileMapper fileMapper;
     private final TenantMapper tenantMapper;
@@ -57,6 +60,10 @@ public class FileUploadService {
     private final TransactionTemplate transactionTemplate;
 
     public Long directUpload(long tenantId, long uploaderId, long parentDirId, String fileName, String md5, MultipartFile part) {
+        fileService.validateName(fileName);
+        if (part.getSize() <= 0) {
+            throw BizException.of(ErrorCode.BAD_REQUEST, "文件内容为空");
+        }
         validateParentAndType(tenantId, parentDirId, fileName);
         if (part.getSize() > uploadProperties.getSmallFileThresholdBytes()) {
             throw BizException.of(ErrorCode.BAD_REQUEST, "文件超过直传大小上限，请使用分片上传");
@@ -88,6 +95,10 @@ public class FileUploadService {
     }
 
     public InitUploadResponse initUpload(long tenantId, long uploaderId, Long parentDirId, String fileName, long size, String md5) {
+        fileService.validateName(fileName);
+        if (size <= 0) {
+            throw BizException.of(ErrorCode.BAD_REQUEST, "文件内容为空");
+        }
         validateParentAndType(tenantId, parentDirId, fileName);
         if (size > uploadProperties.getMaxFileSizeBytes()) {
             throw BizException.of(ErrorCode.FILE_TOO_LARGE, "文件超过单文件上限5GB");
@@ -146,10 +157,14 @@ public class FileUploadService {
     }
 
     public void chunkUpload(long tenantId, String uploadId, int index, MultipartFile part) {
+        requireValidUploadId(uploadId);
         Map<Object, Object> task = loadTask(tenantId, uploadId);
         long totalChunks = Long.parseLong((String) task.get("totalChunks"));
         if (index < 0 || index >= totalChunks) {
             throw BizException.of(ErrorCode.BAD_REQUEST, "分片序号超出范围");
+        }
+        if (part.getSize() > uploadProperties.getChunkSizeBytes()) {
+            throw BizException.of(ErrorCode.FILE_TOO_LARGE, "单片大小超过上限");
         }
         try {
             storage.store(part.getInputStream(), "tmp/" + uploadId + "/" + index);
@@ -162,6 +177,7 @@ public class FileUploadService {
     }
 
     public Long mergeUpload(long tenantId, String uploadId) {
+        requireValidUploadId(uploadId);
         Map<Object, Object> task = loadTask(tenantId, uploadId);
         int totalChunks = Integer.parseInt((String) task.get("totalChunks"));
         Set<String> done = redis.opsForSet().members(UPLOAD_KEY_PREFIX + uploadId + ":done");
@@ -176,6 +192,20 @@ public class FileUploadService {
         long parentDirId = Long.parseLong((String) task.get("parentDirId"));
         String md5Hex = (String) task.get("md5");
 
+        String lockKey = UPLOAD_KEY_PREFIX + uploadId + ":lock";
+        Boolean locked = redis.opsForValue().setIfAbsent(lockKey, "1", UPLOAD_LOCK_TTL);
+        if (!Boolean.TRUE.equals(locked)) {
+            throw BizException.of(ErrorCode.CONFLICT, "合并请求正在处理，请勿重复提交");
+        }
+        try {
+            return mergeInLock(uploadId, tenantId, totalChunks, fileName, size, uploaderId, parentDirId, md5Hex);
+        } finally {
+            redis.delete(lockKey);
+        }
+    }
+
+    private Long mergeInLock(String uploadId, long tenantId, int totalChunks, String fileName,
+                             long size, long uploaderId, long parentDirId, String md5Hex) {
         String relativePath = buildStoragePath(tenantId, extractExtension(fileName));
         try {
             InputStream source = new ChunkedInputStream(uploadId, totalChunks);
@@ -191,9 +221,8 @@ public class FileUploadService {
             if (storage.sizeOf(relativePath) != size) {
                 throw BizException.of(ErrorCode.BAD_REQUEST, "文件大小校验失败");
             }
-            Long fileId = createRecordInTransaction(tenantId, uploaderId, parentDirId, fileName,
+            return createRecordInTransaction(tenantId, uploaderId, parentDirId, fileName,
                     StringUtils.hasText(md5Hex) ? md5Hex : null, size, relativePath);
-            return fileId;
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         } catch (RuntimeException e) {
@@ -201,6 +230,12 @@ public class FileUploadService {
             throw e;
         } finally {
             cleanupTask(uploadId, totalChunks, tenantId, md5Hex, size);
+        }
+    }
+
+    private void requireValidUploadId(String uploadId) {
+        if (uploadId == null || !UPLOAD_ID_PATTERN.matcher(uploadId).matches()) {
+            throw BizException.of(ErrorCode.BAD_REQUEST, "上传任务ID非法");
         }
     }
 

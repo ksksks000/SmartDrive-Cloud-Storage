@@ -49,9 +49,9 @@ function fileMd5(file: File): Promise<string> {
 export async function uploadFile(
   file: File,
   parentDirId: number,
+  key: string,
   onUpdate: (patch: Partial<UploadTask>) => void
 ) {
-  const key = `${file.name}-${file.size}-${Date.now()}-${Math.random()}`
   onUpdate({ key, status: 'uploading', progress: 0 })
   try {
     const md5 = await fileMd5(file)

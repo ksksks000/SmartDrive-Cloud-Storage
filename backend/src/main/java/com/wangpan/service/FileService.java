@@ -25,7 +25,8 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class FileService {
 
-    private static final Pattern NAME_PATTERN = Pattern.compile("^[^/\\\\<>:\"|?*]{1,255}$");
+    private static final Pattern NAME_PATTERN = Pattern.compile("^[^\\x00-\\x1f/\\\\<>:\"|?*]{1,255}$");
+    private static final int MAX_PATH_DEPTH = 64;
 
     private final FileMapper fileMapper;
     private final StorageService storage;
@@ -41,6 +42,7 @@ public class FileService {
         Page<FileItemVO> vo = new Page<>(result.getCurrent(), result.getSize(), result.getTotal());
         vo.setRecords(result.getRecords().stream().map(f -> FileItemVO.builder()
                 .id(f.getId())
+                .parentId(f.getParentId())
                 .name(f.getName())
                 .type(f.getType())
                 .size(f.getSize())
@@ -61,7 +63,11 @@ public class FileService {
             throw BizException.of(ErrorCode.BAD_REQUEST, "目标不是目录");
         }
         List<BreadcrumbItemVO> chain = new ArrayList<>();
+        int depth = 0;
         while (current != null) {
+            if (depth++ >= MAX_PATH_DEPTH) {
+                throw BizException.of(ErrorCode.BAD_REQUEST, "目录层级异常");
+            }
             chain.add(new BreadcrumbItemVO(current.getId(), current.getName()));
             if (current.getParentId() == 0) {
                 break;
@@ -119,7 +125,11 @@ public class FileService {
             requireStatusNormal(target);
             if (file.getType() == FileEntity.TYPE_DIRECTORY) {
                 long cursor = target.getParentId();
+                int depth = 0;
                 while (cursor != 0) {
+                    if (depth++ >= MAX_PATH_DEPTH) {
+                        throw BizException.of(ErrorCode.BAD_REQUEST, "目录层级异常");
+                    }
                     if (cursor == file.getId()) {
                         throw BizException.of(ErrorCode.BAD_REQUEST, "不能移动到自身子目录");
                     }
@@ -189,7 +199,7 @@ public class FileService {
         }
     }
 
-    private void validateName(String name) {
+    public void validateName(String name) {
         if (name == null || !NAME_PATTERN.matcher(name).matches() || name.equals(".") || name.equals("..")) {
             throw BizException.of(ErrorCode.BAD_REQUEST, "名称包含非法字符或为空");
         }

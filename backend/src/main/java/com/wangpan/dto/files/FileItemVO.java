@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 public class FileItemVO {
 
     private Long id;
+    private Long parentId;
     private String name;
     private Integer type;
     private Long size;

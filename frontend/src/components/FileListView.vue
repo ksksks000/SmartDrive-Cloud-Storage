@@ -102,7 +102,7 @@ const targetDirId = ref<number | null>(null)
 const treeProps = { label: 'name' }
 
 onMounted(load)
-watch(page, load)
+watch([dirId, page], load)
 
 async function load() {
   loading.value = true
@@ -120,7 +120,6 @@ async function load() {
 function enterDir(id: number) {
   dirId.value = id
   page.value = 1
-  load()
 }
 
 function onNameClick(row: any) {
@@ -213,13 +212,14 @@ async function enqueueUploads(files: File[]) {
   if (files.length === 0) return
   panelVisible.value = true
   const pending = files.map(file => {
-    const patchSink = reactive<Partial<UploadTask>>({ name: file.name, size: file.size, status: 'waiting', progress: 0, parentDirId: dirId.value })
+    const key = `${file.name}-${file.size}-${Date.now()}-${Math.random()}`
+    const patchSink = reactive<Partial<UploadTask>>({ key, name: file.name, size: file.size, status: 'waiting', progress: 0, parentDirId: dirId.value })
     tasks.value.push(patchSink as UploadTask)
-    return { file, patchSink }
+    return { file, key, patchSink }
   })
   for (const item of pending) {
     try {
-      await uploadFile(item.file, dirId.value, patch => Object.assign(item.patchSink, patch))
+      await uploadFile(item.file, dirId.value, item.key, patch => Object.assign(item.patchSink, patch))
       ElMessage.success(`${item.file.name} 上传成功`)
     } catch {
       /* 状态已标记失败 */
