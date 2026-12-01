@@ -11,6 +11,7 @@ import com.wangpan.dto.files.MoveRequest;
 import com.wangpan.dto.files.RenameRequest;
 import com.wangpan.entity.FileEntity;
 import com.wangpan.mapper.FileMapper;
+import com.wangpan.storage.StorageService;
 import com.wangpan.security.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ public class FileService {
     private static final Pattern NAME_PATTERN = Pattern.compile("^[^/\\\\<>:\"|?*]{1,255}$");
 
     private final FileMapper fileMapper;
+    private final StorageService storage;
 
     public Page<FileItemVO> list(long tenantId, long parentId, int page, int size) {
         Page<FileEntity> result = fileMapper.selectPage(new Page<>(page, size),
@@ -142,6 +144,14 @@ public class FileService {
         FileEntity file = getOwned(tenantId, id);
         if (file.getType() != FileEntity.TYPE_DIRECTORY) {
             throw BizException.of(ErrorCode.BAD_REQUEST, "目标不是目录");
+        }
+        return file;
+    }
+
+    public FileEntity getDownloadable(long tenantId, Long id) {
+        FileEntity file = getOwned(tenantId, id);
+        if (file.getType() != FileEntity.TYPE_FILE || file.getStatus() != FileEntity.STATUS_NORMAL) {
+            throw BizException.of(ErrorCode.BAD_REQUEST, "文件不可下载");
         }
         return file;
     }
