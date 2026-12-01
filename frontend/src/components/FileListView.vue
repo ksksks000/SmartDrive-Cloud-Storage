@@ -49,6 +49,7 @@
       <el-table-column label="操作" width="260">
         <template #default="{ row }">
           <el-button v-if="row.type === 2" link type="primary" @click="onDownload(row)">下载</el-button>
+          <el-button v-if="row.type === 2" link type="primary" @click="openShare(row)">分享</el-button>
           <el-button link type="primary" @click="onRename(row)">重命名</el-button>
           <el-button link type="primary" @click="openMoveDialog(row)">移动</el-button>
           <el-button v-if="isSearching" link type="primary" @click="onGoToDir(row)">前往目录</el-button>
@@ -88,6 +89,7 @@
     </div>
 
     <UploadPanel v-if="panelVisible" :tasks="tasks" @close="panelVisible = false" />
+    <ShareDialog v-model:visible="shareVisible" :file-id="sharingFileId" />
   </div>
 </template>
 
@@ -99,6 +101,7 @@ import { listFiles, searchFiles, getBreadcrumb, mkdir, rename, moveFile, removeF
 import { uploadFile, formatSize, type UploadTask } from '../api/upload'
 import http from '../api/http'
 import UploadPanel from './UploadPanel.vue'
+import ShareDialog from './ShareDialog.vue'
 
 const dirId = ref(0)
 const breadcrumb = ref<{ id: number; name: string }[]>([])
@@ -114,6 +117,8 @@ const panelVisible = ref(false)
 const moveVisible = ref(false)
 const movingFile = ref<any>(null)
 const targetDirId = ref<number | null>(null)
+const shareVisible = ref(false)
+const sharingFileId = ref(0)
 const searchKeyword = ref('')
 const searchType = ref('')
 const isSearching = ref(false)
@@ -163,6 +168,11 @@ function onGoToDir(row: any) {
     return
   }
   enterDir(targetDir)
+}
+
+function openShare(row: any) {
+  sharingFileId.value = row.id
+  shareVisible.value = true
 }
 
 function enterDir(id: number) {

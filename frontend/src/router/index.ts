@@ -3,6 +3,8 @@ import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import HomeView from '../views/HomeView.vue'
 import FileListView from '../components/FileListView.vue'
+import ShareView from '../views/ShareView.vue'
+import PublicShareView from '../views/PublicShareView.vue'
 import RecycleView from '../views/RecycleView.vue'
 import PlaceholderView from '../views/PlaceholderView.vue'
 
@@ -11,6 +13,7 @@ const router = createRouter({
   routes: [
     { path: '/login', component: LoginView },
     { path: '/register', component: RegisterView },
+    { path: '/s/:code', component: PublicShareView },
     {
       path: '/',
       component: HomeView,
@@ -18,7 +21,7 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         { path: 'files', component: FileListView },
-        { path: 'shares', component: PlaceholderView, props: { title: '我的分享', description: '文件分享功能开发中，敬请期待' } },
+        { path: 'shares', component: ShareView },
         { path: 'recycle', component: RecycleView },
         { path: 'ai', component: PlaceholderView, props: { title: 'AI 助手', description: '智能问答功能开发中，敬请期待' } }
       ]
