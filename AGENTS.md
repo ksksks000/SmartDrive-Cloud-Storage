@@ -7,7 +7,7 @@
 - 技术栈：Java 21 + Spring Boot 3 + MyBatis-Plus（后端）；Vue 3 + Vite + TypeScript + Element Plus（前端）
 - 主分支：`main`
 - 测试命令：后端 `mvn -DskipTests compile`；前端 `npm run build`（暂无自动化测试，以上为最小可运行验证）
-- 远程仓库：https://github.com/ksksks000/SmartDrive.git
+- 远程仓库：https://github.com/ksksks000/SmartDrive-Cloud-Storage.git
 - 自动 push：**禁止**。除非用户明确说"可以 push"，否则只做本地 commit。
 
 ## 铁律
