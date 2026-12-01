@@ -30,7 +30,7 @@
         </div>
       </el-header>
       <el-main>
-        <el-empty description="文件管理将在 M2 阶段实现，敬请期待" />
+        <FileListView />
       </el-main>
     </el-container>
   </el-container>
@@ -42,6 +42,7 @@ import { useRouter } from 'vue-router'
 import { Folder, Share, Delete, ChatDotRound } from '@element-plus/icons-vue'
 import { logout, getMe } from '../api/auth'
 import { useUserStore } from '../stores/user'
+import FileListView from '../components/FileListView.vue'
 
 const router = useRouter()
 const userStore = useUserStore()

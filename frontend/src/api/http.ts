@@ -40,6 +40,9 @@ http.interceptors.request.use(config => {
 
 http.interceptors.response.use(
   async response => {
+    if (response.data instanceof Blob) {
+      return response
+    }
     const body = response.data
     if (body && body.code === 0) {
       return body
