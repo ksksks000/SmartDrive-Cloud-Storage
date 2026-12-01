@@ -13,6 +13,20 @@
       </div>
     </div>
 
+    <div class="search-bar">
+      <el-input v-model="searchKeyword" class="search-input" placeholder="按文件名搜索" clearable @keyup.enter="onSearch" />
+      <el-select v-model="searchType" class="type-select" @change="onTypeChange">
+        <el-option label="全部类型" value="" />
+        <el-option label="图片" value="image" />
+        <el-option label="视频" value="video" />
+        <el-option label="音频" value="audio" />
+        <el-option label="文档" value="doc" />
+        <el-option label="压缩包" value="archive" />
+        <el-option label="其他" value="other" />
+      </el-select>
+      <el-button type="primary" @click="onSearch">搜索</el-button>
+    </div>
+
     <el-table :data="records" v-loading="loading" @row-dblclick="onRowDblClick">
       <el-table-column label="名称" min-width="320">
         <template #default="{ row }">
@@ -32,11 +46,12 @@
       <el-table-column label="修改时间" width="180">
         <template #default="{ row }">{{ row.updatedAt?.replace('T', ' ').slice(0, 19) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="220">
+      <el-table-column label="操作" width="260">
         <template #default="{ row }">
           <el-button v-if="row.type === 2" link type="primary" @click="onDownload(row)">下载</el-button>
           <el-button link type="primary" @click="onRename(row)">重命名</el-button>
           <el-button link type="primary" @click="openMoveDialog(row)">移动</el-button>
+          <el-button v-if="isSearching" link type="primary" @click="onGoToDir(row)">前往目录</el-button>
           <el-button link type="danger" @click="onDelete(row)">删除</el-button>
         </template>
       </el-table-column>
@@ -80,7 +95,7 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Folder, Document } from '@element-plus/icons-vue'
-import { listFiles, getBreadcrumb, mkdir, rename, moveFile, removeFile } from '../api/files'
+import { listFiles, searchFiles, getBreadcrumb, mkdir, rename, moveFile, removeFile } from '../api/files'
 import { uploadFile, formatSize, type UploadTask } from '../api/upload'
 import http from '../api/http'
 import UploadPanel from './UploadPanel.vue'
@@ -99,6 +114,9 @@ const panelVisible = ref(false)
 const moveVisible = ref(false)
 const movingFile = ref<any>(null)
 const targetDirId = ref<number | null>(null)
+const searchKeyword = ref('')
+const searchType = ref('')
+const isSearching = ref(false)
 const treeProps = { label: 'name' }
 
 onMounted(load)
@@ -107,6 +125,14 @@ watch([dirId, page], load)
 async function load() {
   loading.value = true
   try {
+    if (searchKeyword.value.trim()) {
+      isSearching.value = true
+      const result: any = await searchFiles(searchKeyword.value.trim(), searchType.value, page.value, size)
+      records.value = result.data.records
+      total.value = result.data.total
+      return
+    }
+    isSearching.value = false
     const list: any = await listFiles(dirId.value, page.value, size)
     records.value = list.data.records
     total.value = list.data.total
@@ -115,6 +141,28 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function onSearch() {
+  page.value = 1
+  load()
+}
+
+function onTypeChange() {
+  page.value = 1
+  load()
+}
+
+function onGoToDir(row: any) {
+  searchKeyword.value = ''
+  searchType.value = ''
+  const targetDir = row.parentId || 0
+  if (dirId.value === targetDir) {
+    page.value = 1
+    load()
+    return
+  }
+  enterDir(targetDir)
 }
 
 function enterDir(id: number) {
@@ -252,6 +300,18 @@ async function onDownload(row: any) {
 .toolbar-actions {
   display: flex;
   gap: 8px;
+}
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.search-input {
+  width: 260px;
+}
+.type-select {
+  width: 130px;
 }
 .file-name {
   display: inline-flex;

@@ -4,6 +4,10 @@ export function listFiles(parentId: number, page: number, size: number) {
   return http.get('/files', { params: { parentId, page, size } })
 }
 
+export function searchFiles(keyword: string, type: string, page: number, size: number) {
+  return http.get('/files/search', { params: { keyword, type: type || undefined, page, size } })
+}
+
 export function getBreadcrumb(dirId: number) {
   return http.get('/files/breadcrumb', { params: { dirId } })
 }
