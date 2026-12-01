@@ -11,5 +11,7 @@ public interface StorageService {
     void delete(String relativePath);
 
     boolean exists(String relativePath);
+
+    long sizeOf(String relativePath);
 }
 

@@ -61,6 +61,15 @@ public class LocalStorageService implements StorageService {
         return Files.exists(resolveSafe(relativePath));
     }
 
+    @Override
+    public long sizeOf(String relativePath) {
+        try {
+            return Files.size(resolveSafe(relativePath));
+        } catch (IOException e) {
+            throw new IllegalStateException("读取文件大小失败: " + relativePath, e);
+        }
+    }
+
     private Path resolveSafe(String relativePath) {
         if (relativePath == null || relativePath.isBlank()
                 || relativePath.contains("..") || relativePath.contains("\\")
